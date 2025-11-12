@@ -1,7 +1,8 @@
+/* eslint-disable no-redeclare */
 import { ClientException } from '@/exceptions/errors';
 import type { Services } from '@/interfaces/services';
+import { getCacheEntry, setServerCacheValue } from '@/lib/serverCache';
 import AxiosInstance from '@/libs/axiosInstance';
-import { unstable_cache } from 'next/cache';
 
 type BrandedServiceSelector<R = any> = {
   __brand: 'ServiceSelector';
@@ -14,8 +15,9 @@ type UseServerServiceOptions = Services.Config.ServerServiceOption & {
   /**
    * Durée de revalidation du cache Next.js en secondes
    * @default 180 (3 minutes)
+   * Peut être un nombre ou 'infinite' pour un cache permanent
    */
-  revalidate?: number | false;
+  revalidate?: number | false | 'infinite';
   /**
    * Tags de cache Next.js pour la revalidation
    * Si non fourni, utilise serviceKey comme tag
@@ -54,7 +56,7 @@ export async function useServerService<TData = unknown>(params: {
 }): Promise<UseServerServiceResult<TData>>;
 
 // Implémentation
-export async function useServerService<TData = any>(
+export async function useServerService<TData = unknown>(
   params: UseServerServiceParams<TData>,
 ): Promise<UseServerServiceResult<TData>> {
   const { serviceKey, fetcher, options = {} } = params;
@@ -71,28 +73,52 @@ export async function useServerService<TData = any>(
     const { revalidate = 180, tags, ...axiosOptions } = options;
     const cacheTags = tags || [serviceKey];
 
-    // Utiliser unstable_cache de Next.js pour le cache serveur
-    const cachedFn = unstable_cache(
-      async () => {
-        // Créer l'instance Axios avec SSR activé et la clé de cache
-        const axiosInstance = AxiosInstance({
-          ssr: true,
-          headers: axiosOptions?.headers,
-          cache: axiosOptions?.cache,
-          cacheKey: serviceKey,
-        });
+    // Vérifier d'abord le cache mémoire unifié
+    const cachedEntry = getCacheEntry(serviceKey);
+    if (cachedEntry) {
+      console.log(`[CACHE HIT] ${serviceKey}`);
+      return {
+        data: cachedEntry.value,
+        success: true,
+      };
+    }
 
-        // Exécuter la requête
-        return await fetcher.fn(axiosInstance);
-      },
-      [serviceKey],
-      {
-        revalidate: revalidate === false ? false : revalidate,
+    console.log(`[CACHE MISS] ${serviceKey}`);
+
+    // Importer dynamiquement l'API unstable_cache de Next.js
+    const { unstable_cache } = await import('next/cache').catch(() => ({
+      unstable_cache: null,
+    }));
+
+    // Créer une fonction wrapper pour le fetcher
+    const executeFetcher = async () => {
+      const axiosInstance = AxiosInstance({
+        ssr: true,
+        headers: axiosOptions?.headers,
+        cache: axiosOptions?.cache,
+        cacheKey: serviceKey,
+      });
+      return await fetcher.fn(axiosInstance);
+    };
+
+    // Si unstable_cache est disponible, l'utiliser pour wrapper la fonction
+    let data: TData;
+    if (unstable_cache) {
+      const cachedExecuteFetcher = unstable_cache(executeFetcher, [serviceKey], {
         tags: cacheTags,
-      },
-    );
+        revalidate: revalidate === 'infinite' ? false : revalidate === false ? undefined : revalidate,
+      });
+      data = await cachedExecuteFetcher();
+    } else {
+      // Fallback si unstable_cache n'est pas disponible
+      data = await executeFetcher();
+    }
 
-    const data = await cachedFn();
+    // Stocker dans le cache mémoire unifié
+    setServerCacheValue(serviceKey, data, {
+      tags: cacheTags,
+      revalidate,
+    });
 
     return {
       data,

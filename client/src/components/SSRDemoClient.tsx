@@ -11,7 +11,7 @@ export default function SSRDemoClient({ initialData }: SSRDemoClientProps) {
   const [isPending, startTransition] = useTransition();
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [lastUpdate, setLastUpdate] = useState<string | null>(null);
-  
+
   // État local pour les données (mise à jour optimiste)
   const [currentData, setCurrentData] = useState<string | undefined>(initialData);
   const [isDataUpdated, setIsDataUpdated] = useState(false);
@@ -21,7 +21,7 @@ export default function SSRDemoClient({ initialData }: SSRDemoClientProps) {
     startTransition(async () => {
       setMessage(null);
 
-      // Validation côté client
+      // Validation côté clientl
       if (!inputValue.trim()) {
         setMessage({
           type: 'error',
@@ -30,16 +30,16 @@ export default function SSRDemoClient({ initialData }: SSRDemoClientProps) {
         setTimeout(() => setMessage(null), 3000);
         return;
       }
-      
+
       const result = await mutateAndRevalidateDemo(inputValue);
-      
+
       if (result.success && result.newData) {
         // Mise à jour optimiste : afficher les nouvelles données immédiatement
         setCurrentData(result.newData);
         setIsDataUpdated(true);
-        
-        setMessage({ 
-          type: 'success', 
+
+        setMessage({
+          type: 'success',
           text: result.message,
         });
         setLastUpdate(result.timestamp || new Date().toISOString());
@@ -50,8 +50,8 @@ export default function SSRDemoClient({ initialData }: SSRDemoClientProps) {
         // Retirer l'animation après 1 seconde
         setTimeout(() => setIsDataUpdated(false), 1000);
       } else {
-        setMessage({ 
-          type: 'error', 
+        setMessage({
+          type: 'error',
           text: result.message,
         });
       }
@@ -64,18 +64,18 @@ export default function SSRDemoClient({ initialData }: SSRDemoClientProps) {
   const handleRevalidateMultiple = () => {
     startTransition(async () => {
       setMessage(null);
-      
+
       const result = await revalidateMultipleDemoCaches();
-      
+
       if (result.success) {
-        setMessage({ 
-          type: 'success', 
+        setMessage({
+          type: 'success',
           text: result.message,
         });
         setLastUpdate(new Date().toISOString());
       } else {
-        setMessage({ 
-          type: 'error', 
+        setMessage({
+          type: 'error',
           text: result.message,
         });
       }
@@ -89,7 +89,7 @@ export default function SSRDemoClient({ initialData }: SSRDemoClientProps) {
       {/* Actions Card */}
       <div className="rounded-lg bg-white p-6 shadow-lg">
         <h2 className="mb-4 text-2xl font-semibold text-gray-800">🔄 Actions de mutation</h2>
-        
+
         <div className="space-y-4">
           {/* Input pour la nouvelle valeur */}
           <div>
@@ -100,8 +100,8 @@ export default function SSRDemoClient({ initialData }: SSRDemoClientProps) {
               id="mutation-input"
               type="text"
               value={inputValue}
-              onChange={(e) => setInputValue(e.target.value)}
-              onKeyDown={(e) => {
+              onChange={e => setInputValue(e.target.value)}
+              onKeyDown={e => {
                 if (e.key === 'Enter' && !isPending) {
                   handleMutateAndRevalidate();
                 }
@@ -111,7 +111,8 @@ export default function SSRDemoClient({ initialData }: SSRDemoClientProps) {
               className="w-full rounded-lg border-2 border-gray-300 px-4 py-3 text-gray-900 placeholder-gray-400 transition-all focus:border-purple-500 focus:outline-none focus:ring-2 focus:ring-purple-200 disabled:cursor-not-allowed disabled:bg-gray-100"
             />
             <p className="mt-1 text-xs text-gray-500">
-              💡 Appuyez sur <kbd className="rounded bg-gray-200 px-2 py-1 font-mono text-xs">Entrée</kbd> ou cliquez sur le bouton
+              💡 Appuyez sur <kbd className="rounded bg-gray-200 px-2 py-1 font-mono text-xs">Entrée</kbd> ou cliquez
+              sur le bouton
             </p>
           </div>
 
@@ -150,9 +151,7 @@ export default function SSRDemoClient({ initialData }: SSRDemoClientProps) {
                 '🔄 Muter le cache avec cette valeur'
               )}
             </button>
-            <p className="mt-2 text-sm text-gray-600">
-              Modifie le cache SSR avec votre valeur personnalisée
-            </p>
+            <p className="mt-2 text-sm text-gray-600">Modifie le cache SSR avec votre valeur personnalisée</p>
           </div>
 
           {/* Bouton secondaire */}
@@ -164,25 +163,19 @@ export default function SSRDemoClient({ initialData }: SSRDemoClientProps) {
             >
               {isPending ? 'Traitement...' : '🔄 Réinitialiser le cache (données originales)'}
             </button>
-            <p className="mt-2 text-sm text-gray-600">
-              Supprime la valeur mutée et recharge les données depuis l'API
-            </p>
+            <p className="mt-2 text-sm text-gray-600">Supprime la valeur mutée et recharge les données depuis l'API</p>
           </div>
         </div>
 
         {/* Message de feedback */}
         {message && (
           <div
-            className={`mt-4 animate-fade-in rounded-lg p-4 ${
-              message.type === 'success'
-                ? 'bg-green-100 text-green-800'
-                : 'bg-red-100 text-red-800'
+            className={`animate-fade-in mt-4 rounded-lg p-4 ${
+              message.type === 'success' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
             }`}
           >
             <div className="flex items-center">
-              <span className="mr-2 text-xl">
-                {message.type === 'success' ? '✅' : '❌'}
-              </span>
+              <span className="mr-2 text-xl">{message.type === 'success' ? '✅' : '❌'}</span>
               <span className="font-medium">{message.text}</span>
             </div>
           </div>
@@ -211,9 +204,7 @@ export default function SSRDemoClient({ initialData }: SSRDemoClientProps) {
         <ol className="space-y-2 text-sm text-amber-800">
           <li className="flex items-start">
             <span className="mr-2 font-bold">1.</span>
-            <span>
-              Vous saisissez une valeur dans l'input et cliquez sur "Muter le cache"
-            </span>
+            <span>Vous saisissez une valeur dans l'input et cliquez sur "Muter le cache"</span>
           </li>
           <li className="flex items-start">
             <span className="mr-2 font-bold">2.</span>
@@ -229,9 +220,7 @@ export default function SSRDemoClient({ initialData }: SSRDemoClientProps) {
           </li>
           <li className="flex items-start">
             <span className="mr-2 font-bold">4.</span>
-            <span>
-              La page se rafraîchit et affiche votre nouvelle valeur
-            </span>
+            <span>La page se rafraîchit et affiche votre nouvelle valeur</span>
           </li>
           <li className="flex items-start">
             <span className="mr-2 font-bold">5.</span>
@@ -241,9 +230,7 @@ export default function SSRDemoClient({ initialData }: SSRDemoClientProps) {
           </li>
           <li className="flex items-start">
             <span className="mr-2 font-bold">6.</span>
-            <span>
-              Le cache persiste jusqu'au redémarrage du serveur ou pendant 3 minutes
-            </span>
+            <span>Le cache persiste jusqu'au redémarrage du serveur ou pendant 3 minutes</span>
           </li>
         </ol>
       </div>
@@ -258,9 +245,7 @@ export default function SSRDemoClient({ initialData }: SSRDemoClientProps) {
         </div>
         <div className="rounded-lg bg-white p-4 shadow">
           <p className="text-sm font-medium text-gray-600">État</p>
-          <p className="mt-1 text-lg font-semibold text-gray-900">
-            {isPending ? '⏳ En cours' : '✅ Prêt'}
-          </p>
+          <p className="mt-1 text-lg font-semibold text-gray-900">{isPending ? '⏳ En cours' : '✅ Prêt'}</p>
         </div>
         <div className="rounded-lg bg-white p-4 shadow">
           <p className="text-sm font-medium text-gray-600">Type de cache</p>
@@ -271,15 +256,17 @@ export default function SSRDemoClient({ initialData }: SSRDemoClientProps) {
       {/* Affichage détaillé des données */}
       <div className="rounded-lg bg-white p-6 shadow-lg">
         <h3 className="mb-3 text-lg font-semibold text-gray-800">📊 Données en temps réel</h3>
-        <div 
+        <div
           className={`rounded-lg bg-gradient-to-r from-blue-50 to-indigo-50 p-4 transition-all duration-300 ${
             isDataUpdated ? 'scale-105 ring-4 ring-green-400 ring-opacity-50' : ''
           }`}
         >
           <p className="mb-2 text-sm font-medium text-gray-600">Valeur actuelle :</p>
-          <pre className={`overflow-auto text-base font-mono text-gray-900 transition-all duration-300 ${
-            isDataUpdated ? 'text-green-600 font-bold' : ''
-          }`}>
+          <pre
+            className={`overflow-auto font-mono text-base text-gray-900 transition-all duration-300 ${
+              isDataUpdated ? 'font-bold text-green-600' : ''
+            }`}
+          >
             {currentData}
           </pre>
         </div>
